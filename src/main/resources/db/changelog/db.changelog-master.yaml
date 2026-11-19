@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-create-portfolio.sql
+  - include:
+      file: db/changelog/002-add-strategy-runner-start-date.sql
+  - include:
+      file: db/changelog/003-add-strategy-runner-ticker-list-name.sql
+  - include:
+      file: db/changelog/004-rename-strategy-runner-rebalance-value.sql
