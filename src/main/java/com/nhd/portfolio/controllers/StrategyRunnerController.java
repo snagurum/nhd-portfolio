@@ -6,6 +6,7 @@ import com.nhd.portfolio.services.StrategyRunnerService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,11 +26,16 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/strategy")
+@RequestMapping("/api/v1/strategy-runner")
 @RequiredArgsConstructor
 public class StrategyRunnerController {
 
     private final StrategyRunnerService strategyRunnerService;
+
+    @PostMapping("/bulk")
+    public List<StrategyRunner> saveAll(@RequestBody List<StrategyRunner> requests) {
+        return strategyRunnerService.saveAll(requests);
+    }
 
     @GetMapping
     public List<StrategyRunner> getAllStrategyRunners() {
@@ -61,6 +67,11 @@ public class StrategyRunnerController {
         return strategyRunnerService.updateStrategyRunner(strategyRunner);
     }
 
+    @DeleteMapping("/{id}/records")
+    public ResponseEntity<Void> deleteStrategyRecords(@PathVariable Long id) {
+        strategyRunnerService.deleteStrategyRecords(id);
+        return ResponseEntity.noContent().build();
+    }
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(EntityNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

@@ -10,7 +10,8 @@ import jakarta.persistence.EntityNotFoundException;
 
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = {StrategyPortfolioController.class, StrategyTradeController.class})
+@RestControllerAdvice(assignableTypes = {StrategyPortfolioController.class, StrategyTradeController.class,
+        StrategyPortfolioBalanceController.class})
 public class StrategyRecordExceptionHandler {
 
     @ExceptionHandler(EntityNotFoundException.class)

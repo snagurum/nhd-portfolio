@@ -3,6 +3,8 @@ package com.nhd.portfolio.controllers;
 import com.nhd.portfolio.dto.StrategyTradePayload;
 import com.nhd.portfolio.services.StrategyTradeService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,25 +22,26 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/strategy-trades")
+@RequestMapping("/api/v1/strategy-trades")
 @RequiredArgsConstructor
 public class StrategyTradeController {
+    private static final Logger log = LoggerFactory.getLogger(StrategyTradeController.class);
 
-    private final StrategyTradeService service;
+    private final StrategyTradeService strategyTradeService;
 
     @GetMapping
     public List<StrategyTradePayload> getAll(@RequestParam(required = false) Long strategyRunnerId) {
-        return service.getAll(strategyRunnerId);
+        return strategyTradeService.getAll(strategyRunnerId);
     }
 
     @GetMapping("/{id}")
     public StrategyTradePayload getById(@PathVariable Long id) {
-        return service.getById(id);
+        return strategyTradeService.getById(id);
     }
 
     @PostMapping
     public ResponseEntity<StrategyTradePayload> create(@RequestBody StrategyTradePayload request) {
-        StrategyTradePayload created = service.create(request);
+        StrategyTradePayload created = strategyTradeService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(created.getId())
@@ -46,8 +49,14 @@ public class StrategyTradeController {
         return ResponseEntity.created(location).body(created);
     }
 
+
+    @PostMapping("/bulk")
+    public List<StrategyTradePayload> saveAll(@RequestBody List<StrategyTradePayload> requests) {
+        return strategyTradeService.saveAll(requests);
+    }
+
     @PutMapping("/{id}")
     public StrategyTradePayload update(@PathVariable Long id, @RequestBody StrategyTradePayload request) {
-        return service.update(id, request);
+        return strategyTradeService.update(id, request);
     }
 }

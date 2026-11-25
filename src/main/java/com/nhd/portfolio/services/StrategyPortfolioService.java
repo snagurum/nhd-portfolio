@@ -13,6 +13,8 @@ import jakarta.persistence.EntityNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -39,6 +41,17 @@ public class StrategyPortfolioService {
         return entities.stream().map(this::toPayload).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<StrategyPortfolioPayload> getByStrategyRunnerIdAndExecutionDate(
+            Long strategyRunnerId, LocalDate executionDate) {
+        if (strategyRunnerId == null || executionDate == null) {
+            throw new IllegalArgumentException("strategyRunnerId and executionDate are required");
+        }
+        findStrategy(strategyRunnerId);
+        return repository.findByStrategyRunnerIdAndExecutionDate(strategyRunnerId, executionDate).stream()
+                .map(this::toPayload)
+                .toList();
+    }
     @Transactional
     public StrategyPortfolioPayload create(StrategyPortfolioPayload request) {
         validate(request);
@@ -61,6 +74,24 @@ public class StrategyPortfolioService {
         return toPayload(repository.save(entity));
     }
 
+
+    @Transactional
+    public List<StrategyPortfolioPayload> saveAll(List<StrategyPortfolioPayload> requests) {
+        if (requests == null) {
+            throw new IllegalArgumentException("Records are required");
+        }
+        List<StrategyPortfolio> entities = new ArrayList<>(requests.size());
+        for (StrategyPortfolioPayload request : requests) {
+            validate(request);
+            StrategyPortfolio entity = request.getId() == null
+                    ? new StrategyPortfolio()
+                    : findById(request.getId());
+            copyFields(request, entity);
+            entities.add(entity);
+        }
+        return repository.saveAll(entities).stream().map(this::toPayload).toList();
+    }
+
     private StrategyPortfolio findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("StrategyPortfolio not found with id: " + id));
@@ -79,21 +110,23 @@ public class StrategyPortfolioService {
 
     private void copyFields(StrategyPortfolioPayload request, StrategyPortfolio entity) {
         entity.setStrategyRunner(findStrategy(request.getStrategyRunnerId()));
-        entity.setStockName(request.getStockName());
+        entity.setRebalanceDate(request.getRebalanceDate());
+        entity.setTicker(request.getTicker());
         entity.setQuantity(request.getQuantity());
         entity.setAveragePrice(request.getAveragePrice());
-        entity.setRebalanceDate(request.getRebalanceDate());
-        entity.setExecutionDate(request.getExecutionDate());
+        entity.setExecutionDate(request.getDate());
+        entity.setInActiveDate(request.getInActiveDate());
     }
 
     private StrategyPortfolioPayload toPayload(StrategyPortfolio entity) {
         return StrategyPortfolioPayload.builder()
                 .id(entity.getId())
-                .stockName(entity.getStockName())
+                .rebalanceDate(entity.getRebalanceDate())
+                .ticker(entity.getTicker())
                 .quantity(entity.getQuantity())
                 .averagePrice(entity.getAveragePrice())
-                .rebalanceDate(entity.getRebalanceDate())
-                .executionDate(entity.getExecutionDate())
+                .date(entity.getExecutionDate())
+                .inActiveDate(entity.getInActiveDate())
                 .strategyRunnerId(entity.getStrategyRunner().getId())
                 .build();
     }

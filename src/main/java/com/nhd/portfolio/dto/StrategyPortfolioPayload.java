@@ -15,11 +15,12 @@ import java.time.LocalDate;
 public class StrategyPortfolioPayload {
 
     private Long id;
-    private String stockName;
+    private LocalDate rebalanceDate;
+    private String ticker;
     private BigDecimal quantity;
     private BigDecimal averagePrice;
-    private LocalDate rebalanceDate;
-    private LocalDate executionDate;
+    private LocalDate date;
+    private LocalDate inActiveDate;
 
     private Long strategyRunnerId;
 }

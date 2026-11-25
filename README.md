@@ -16,12 +16,12 @@ Strategy names are unique per username. Portfolio and trade rows reference a str
 
 ## Strategy API
 
-Base URL: http://localhost:8083/pf/api/v1/strategy
+Base URL: http://localhost:8083/pf/api/v1/strategy-runner
 
-- GET /api/v1/strategy: list all strategies.
-- GET /api/v1/strategy/{id}: get one strategy.
-- POST /api/v1/strategy: create a strategy (201 with a Location header).
-- PUT /api/v1/strategy/{id}: replace all mutable fields of an existing strategy, including null values (200). The body id may be omitted; if supplied it must match the URL.
+- GET /api/v1/strategy-runner: list all strategies.
+- GET /api/v1/strategy-runner/{id}: get one strategy.
+- POST /api/v1/strategy-runner: create a strategy (201 with a Location header).
+- PUT /api/v1/strategy-runner/{id}: replace all mutable fields of an existing strategy, including null values (200). The body id may be omitted; if supplied it must match the URL.
 
 Request and response fields use camelCase: id, username, name, ruleName, initialFund, currentFund, rebalanceDate, rebalancePeriod, noOfStocks. Dates use YYYY-MM-DD. POST requires an absent/null id. Both writes require a nonblank username and name.
 
@@ -29,7 +29,7 @@ Errors return a message field: 400 for invalid input, 404 for an unknown strateg
 
 ## Portfolio and trade APIs
 
-Use /pf/strategy-portfolios for portfolio records and /pf/strategy-trades for trade records.
+Use /pf/api/v1/strategy-portfolios for portfolio records and /pf/api/v1/strategy-trades for trade records.
 
 Both resources support:
 - GET /: list all records; optional ?strategyRunnerId=1 filters by strategy.
@@ -59,9 +59,9 @@ StrategyRunner maps to pf.strategy_runner. noOfStocks maps to the nullable INTEG
 
 Portfolio and trade records each have a unidirectional ManyToOne association to StrategyRunner via strategy_runner_id. StrategyRunner has no collections or parent-to-child mappings. Child API payloads and list filters use strategyRunnerId.
 
-Liquibase uses one initial SQL migration, 001-create-portfolio.sql, to create the final schema directly on startup. This baseline targets a fresh database schema.
+Liquibase creates the final schema directly from two SQL files under src/main/resources/db/changelog/strategyPortfolio. The master changelog includes 001-create-portfolio.sql before 003-create-strategy-portfolio-balance.sql. This baseline targets a fresh database schema.
 
-The runner API remains at /pf/api/v1/strategy (GET all, GET /{id}, POST, PUT /{id}). Portfolio and trade routes are unchanged.
+The runner API remains at /pf/api/v1/strategy-runner (GET all, GET /{id}, POST, PUT /{id}). Portfolio and trade routes are unchanged.
 ## Strategy ownership
 
 Create/update requests must include a nonblank username. The database enforces uniqueness of (username, name), allowing different users to reuse a strategy name.
@@ -69,3 +69,47 @@ Create/update requests must include a nonblank username. The database enforces u
 username is NOT NULL in the initial schema. The composite unique constraint permits the same strategy name for different usernames.
 
 This field records ownership only. Existing reads are not automatically filtered by username and no authentication or authorization is introduced.
+
+## Bulk persistence
+
+POST /pf/api/v1/strategy-portfolios/bulk and POST /pf/api/v1/strategy-trades/bulk accept JSON arrays and return saved arrays (HTTP 200). Rows without id are inserted; rows with id update an existing record. Every row requires strategyRunnerId. A missing record/runner fails the batch with 404, and invalid rows fail with 400. A batch runs in one transaction.
+
+Trade JSON uses type for tradeType and date for executionDate. tradeType is also accepted as an input alias. Example trade batch:
+
+[
+  {"ticker":"TCS","quantity":10,"averagePrice":3500,"date":"2026-11-20","type":"BUY","strategyRunnerId":1},
+  {"id":12,"ticker":"INFY","quantity":5,"averagePrice":1500,"date":"2026-11-20","type":"SELL","strategyRunnerId":1}
+]
+
+The processor uses these bulk endpoints when flushing strategy buffers. A buffer is cleared after the request succeeds; failed requests leave its rows pending. This is not an idempotent retry guarantee if the server commits but its response is lost.
+
+
+
+## Delete a runner's portfolio and trade records
+
+DELETE /pf/api/v1/strategy-runner/{id}/records deletes all strategy_portfolio and strategy_trade rows for the strategy runner id, including inactive portfolios. Both deletes execute in a single transaction; failure rolls back both. It preserves the strategy_runner row and its fields. Returns 204 on success (also when there are no child records), or 404 for a missing runner.
+
+Portfolio requests and responses include optional inActiveDate (YYYY-MM-DD), mapped to pf.strategy_portfolio.in_active_date (DATE). Create, update, and bulk save persist the supplied value; null/omitted clears it on replacement updates. inActiveDate determines whether the portfolio is active. The initial portfolio table definition includes this nullable column.
+
+## Portfolio balance API
+
+003-create-strategy-portfolio-balance.sql creates pf.strategy_portfolio_balance with balance NUMERIC(19,4), execution_date DATE, incoming_tickers TEXT, outgoing_tickers TEXT, and a required foreign key strategy_runner_id. An index supports runner-based queries.
+
+Base path: /pf/api/v1/strategy-portfolio-balances
+- GET: list all; optional ?strategyRunnerId=1 filters to a runner.
+- GET /{id}: get a balance record.
+- POST: create (201 and Location).
+- PUT /{id}: replace an existing record (200).
+- POST /bulk: save an array atomically; missing ids insert, existing ids update (200).
+
+Request/response fields: id, balance, executionDate (YYYY-MM-DD), incomingTickers, outgoingTickers, strategyRunnerId. strategyRunnerId must reference an existing runner; other fields are nullable. Ticker fields are plain text. Single create requires an absent/null id; update body id must match the path if supplied. Errors use 400 for invalid input, 404 for missing records/runners, and 409 for constraint conflicts.
+
+Balance records store the supplied snapshot; they do not recalculate runner funds. Existing portfolio/trade record deletion does not delete balance snapshots.
+
+The strategy_portfolio table has no active boolean column. Portfolio models, payloads and save mappings no longer expose active. The active-portfolios endpoint has been removed. Use GET /pf/api/v1/strategy-portfolios?strategyRunnerId=1 to retrieve portfolios for a runner. No dates are inferred from historical boolean values.
+
+GET /pf/api/v1/strategy-portfolios?strategyRunnerId=1&executionDate=2026-11-23 retrieves portfolios matching both the runner and execution date. executionDate uses YYYY-MM-DD and requires strategyRunnerId. Returns [] when none match, 404 for an unknown runner, and 400 for an invalid date or missing runner id. Omitting executionDate preserves the existing list behavior. The response date field is still named date.
+
+The strategy_runner table has no balance column. Runner models and create/update/GET payloads no longer include balance. The separate strategy_portfolio_balance table and API retain their balance field.
+
+Both portfolio and portfolio-balance payloads include nullable rebalanceDate (YYYY-MM-DD), mapped to rebalance_date DATE. Create, update, bulk save and GET preserve this date independently of executionDate/date. Both CREATE TABLE definitions include this column. Matching processor models already expose rebalanceDate.

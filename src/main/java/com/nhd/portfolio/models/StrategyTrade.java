@@ -32,8 +32,8 @@ public class StrategyTrade {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "stock_name")
-    private String stockName;
+    @Column(name = "ticker")
+    private String ticker;
 
     @Column(name = "quantity", precision = 19, scale = 6)
     private BigDecimal quantity;
@@ -41,8 +41,11 @@ public class StrategyTrade {
     @Column(name = "average_price", precision = 19, scale = 4)
     private BigDecimal averagePrice;
 
-    @Column(name = "rebalance_date")
-    private LocalDate rebalanceDate;
+    @Column(name = "execution_date")
+    private LocalDate executionDate;
+
+    @Column(name = "trade_type", length = 255)
+    private String tradeType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "strategy_runner_id", nullable = false)

@@ -32,8 +32,8 @@ public class StrategyPortfolio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "stock_name")
-    private String stockName;
+    @Column(name = "ticker")
+    private String ticker;
 
     @Column(name = "quantity", precision = 19, scale = 6)
     private BigDecimal quantity;
@@ -46,6 +46,10 @@ public class StrategyPortfolio {
 
     @Column(name = "execution_date")
     private LocalDate executionDate;
+
+    @Column(name = "in_active_date")
+    private LocalDate inActiveDate;
+
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "strategy_runner_id", nullable = false)

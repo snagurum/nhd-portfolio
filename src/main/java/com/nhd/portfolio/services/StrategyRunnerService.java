@@ -1,7 +1,10 @@
 package com.nhd.portfolio.services;
 
 import com.nhd.portfolio.models.StrategyRunner;
+import com.nhd.portfolio.repository.StrategyPortfolioRepository;
+import com.nhd.portfolio.repository.StrategyPortfolioBalanceRepository;
 import com.nhd.portfolio.repository.StrategyRunnerRepository;
+import com.nhd.portfolio.repository.StrategyTradeRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +20,15 @@ import java.util.List;
 public class StrategyRunnerService {
 
     private final StrategyRunnerRepository strategyRunnerRepository;
+    private final StrategyPortfolioRepository strategyPortfolioRepository;
+    private final StrategyPortfolioBalanceRepository strategyPortfolioBalanceRepository;
+    private final StrategyTradeRepository strategyTradeRepository;
+
+
+    @Transactional
+    public List<StrategyRunner> saveAll(List<StrategyRunner> strategyRunners) {
+        return strategyRunnerRepository.saveAll(strategyRunners);
+    }
 
     @Transactional
     public StrategyRunner createStrategyRunner(StrategyRunner strategyRunner) {
@@ -31,7 +43,6 @@ public class StrategyRunnerService {
                 .ruleName(strategyRunner.getRuleName())
                 .tickerListName(strategyRunner.getTickerListName())
                 .initialFund(strategyRunner.getInitialFund())
-                .currentFund(strategyRunner.getCurrentFund())
                 .startDate(strategyRunner.getStartDate())
                 .rebalanceValue(strategyRunner.getRebalanceValue())
                 .rebalancePeriod(strategyRunner.getRebalancePeriod())
@@ -58,7 +69,6 @@ public class StrategyRunnerService {
             existingStrategy.setTickerListName(strategyRunner.getTickerListName());
         }
         existingStrategy.setInitialFund(strategyRunner.getInitialFund());
-        existingStrategy.setCurrentFund(strategyRunner.getCurrentFund());
         if (strategyRunner.getStartDate() != null) {
             existingStrategy.setStartDate(strategyRunner.getStartDate());
         }
@@ -80,6 +90,18 @@ public class StrategyRunnerService {
         return strategyRunnerRepository.findAll();
     }
 
+    @Transactional
+    public void deleteStrategyRecords(Long strategyRunnerId) {
+        if (strategyRunnerId == null) {
+            throw new IllegalArgumentException("strategyRunnerId is required");
+        }
+        if (!strategyRunnerRepository.existsById(strategyRunnerId)) {
+            throw new EntityNotFoundException("Strategy not found with id: " + strategyRunnerId);
+        }
+		strategyPortfolioBalanceRepository.deleteAllByStrategyRunnerId(strategyRunnerId);
+        strategyTradeRepository.deleteAllByStrategyRunnerId(strategyRunnerId);
+        strategyPortfolioRepository.deleteAllByStrategyRunnerId(strategyRunnerId);
+    }
     private void validateStrategyRunner(StrategyRunner strategyRunner) {
         if (strategyRunner == null) {
             throw new IllegalArgumentException("Strategy is required");

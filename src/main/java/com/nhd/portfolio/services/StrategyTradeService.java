@@ -13,6 +13,7 @@ import jakarta.persistence.EntityNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -61,6 +62,24 @@ public class StrategyTradeService {
         return toPayload(repository.save(entity));
     }
 
+
+    @Transactional
+    public List<StrategyTradePayload> saveAll(List<StrategyTradePayload> requests) {
+        if (requests == null) {
+            throw new IllegalArgumentException("Records are required");
+        }
+        List<StrategyTrade> entities = new ArrayList<>(requests.size());
+        for (StrategyTradePayload request : requests) {
+            validate(request);
+            StrategyTrade entity = request.getId() == null
+                    ? new StrategyTrade()
+                    : findById(request.getId());
+            copyFields(request, entity);
+            entities.add(entity);
+        }
+        return repository.saveAll(entities).stream().map(this::toPayload).toList();
+    }
+
     private StrategyTrade findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("StrategyTrade not found with id: " + id));
@@ -79,20 +98,22 @@ public class StrategyTradeService {
 
     private void copyFields(StrategyTradePayload request, StrategyTrade entity) {
         entity.setStrategyRunner(findStrategy(request.getStrategyRunnerId()));
-        entity.setStockName(request.getStockName());
+        entity.setTicker(request.getTicker());
         entity.setQuantity(request.getQuantity());
         entity.setAveragePrice(request.getAveragePrice());
-        entity.setRebalanceDate(request.getRebalanceDate());
+        entity.setExecutionDate(request.getDate());
+        entity.setTradeType(request.getTradeType());
 
     }
 
     private StrategyTradePayload toPayload(StrategyTrade entity) {
         return StrategyTradePayload.builder()
                 .id(entity.getId())
-                .stockName(entity.getStockName())
+                .ticker(entity.getTicker())
                 .quantity(entity.getQuantity())
                 .averagePrice(entity.getAveragePrice())
-                .rebalanceDate(entity.getRebalanceDate())
+                .date(entity.getExecutionDate())
+                .tradeType(entity.getTradeType())
 
                 .strategyRunnerId(entity.getStrategyRunner().getId())
                 .build();

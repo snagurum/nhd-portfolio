@@ -47,9 +47,6 @@ public class StrategyRunner {
     @Column(name = "initial_fund", precision = 19, scale = 4)
     private BigDecimal initialFund;
 
-    @Column(name = "current_fund", precision = 19, scale = 4)
-    private BigDecimal currentFund;
-
     @Column(name = "start_date")
     private LocalDate startDate;
 
@@ -61,4 +58,8 @@ public class StrategyRunner {
 
     @Column(name = "no_of_stocks")
     private Integer noOfStocks;
+
+    @Column(name = "last_calibration_date")
+    private LocalDate lastCalibrationDate;
+    
 }
