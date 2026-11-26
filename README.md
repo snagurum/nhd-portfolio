@@ -113,3 +113,5 @@ GET /pf/api/v1/strategy-portfolios?strategyRunnerId=1&executionDate=2026-11-23 r
 The strategy_runner table has no balance column. Runner models and create/update/GET payloads no longer include balance. The separate strategy_portfolio_balance table and API retain their balance field.
 
 Both portfolio and portfolio-balance payloads include nullable rebalanceDate (YYYY-MM-DD), mapped to rebalance_date DATE. Create, update, bulk save and GET preserve this date independently of executionDate/date. Both CREATE TABLE definitions include this column. Matching processor models already expose rebalanceDate.
+
+Portfolio balance requests and responses include optional sellValue and buyValue (BigDecimal), mapped to nullable sell_value and buy_value NUMERIC(19,4) columns in the CREATE TABLE baseline. Create, update and bulk save persist the supplied values, and GET returns them. The processor balance model includes matching fields. No ALTER migration is added.

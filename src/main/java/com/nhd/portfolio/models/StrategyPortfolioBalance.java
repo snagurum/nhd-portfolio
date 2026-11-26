@@ -35,6 +35,12 @@ public class StrategyPortfolioBalance {
     @Column(name = "balance", precision = 19, scale = 4)
     private BigDecimal balance;
 
+    @Column(name = "sell_value", precision = 19, scale = 4)
+    private BigDecimal sellValue;
+
+    @Column(name = "buy_value", precision = 19, scale = 4)
+    private BigDecimal buyValue;
+
     @Column(name = "rebalance_date")
     private LocalDate rebalanceDate;
 

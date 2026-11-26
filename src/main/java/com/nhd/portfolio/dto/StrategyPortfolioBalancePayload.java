@@ -17,6 +17,8 @@ public class StrategyPortfolioBalancePayload {
     private Long id;
     private LocalDate rebalanceDate;
     private BigDecimal balance;
+    private BigDecimal sellValue;
+    private BigDecimal buyValue;
     private LocalDate executionDate;
     private String incomingTickers;
     private String outgoingTickers;

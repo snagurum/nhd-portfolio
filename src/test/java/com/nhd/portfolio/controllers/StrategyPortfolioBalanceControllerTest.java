@@ -53,6 +53,8 @@ class StrategyPortfolioBalanceControllerTest {
         when(repository.save(any(StrategyPortfolioBalance.class))).thenAnswer(invocation -> {
             StrategyPortfolioBalance entity = invocation.getArgument(0);
             assertEquals(new BigDecimal("12345.6789"), entity.getBalance());
+            assertEquals(new BigDecimal("1200.1234"), entity.getSellValue());
+            assertEquals(new BigDecimal("2400.5678"), entity.getBuyValue());
             assertEquals(LocalDate.of(2026, 11, 23), entity.getExecutionDate());
             assertEquals(LocalDate.of(2026, 11, 20), entity.getRebalanceDate());
             entity.setId(12L);
@@ -60,13 +62,15 @@ class StrategyPortfolioBalanceControllerTest {
         });
 
         mvc.perform(post("/api/v1/strategy-portfolio-balances").contentType(MediaType.APPLICATION_JSON).content("""
-                {"balance":12345.6789,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
+                {"balance":12345.6789,"sellValue":1200.1234,"buyValue":2400.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
                  "incomingTickers":"TCS,INFY","outgoingTickers":"ABC","strategyRunnerId":7}
                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/strategy-portfolio-balances/12"))
                 .andExpect(jsonPath("$.id").value(12))
                 .andExpect(jsonPath("$.balance").value(12345.6789))
+                .andExpect(jsonPath("$.sellValue").value(1200.1234))
+                .andExpect(jsonPath("$.buyValue").value(2400.5678))
                 .andExpect(jsonPath("$.rebalanceDate").value("2026-11-20"))
                 .andExpect(jsonPath("$.executionDate").value("2026-11-23"))
                 .andExpect(jsonPath("$.incomingTickers").value("TCS,INFY"))
@@ -82,7 +86,7 @@ class StrategyPortfolioBalanceControllerTest {
         when(repository.save(any(StrategyPortfolioBalance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         mvc.perform(put("/api/v1/strategy-portfolio-balances/12").contentType(MediaType.APPLICATION_JSON).content("""
-                {"balance":25000.1234,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
+                {"balance":25000.1234,"sellValue":500.1234,"buyValue":900.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
                  "incomingTickers":"TCS","outgoingTickers":"INFY","strategyRunnerId":7}
                 """))
                 .andExpect(status().isOk())
@@ -90,6 +94,8 @@ class StrategyPortfolioBalanceControllerTest {
         assertEquals("INFY", entity.getOutgoingTickers());
         assertEquals(LocalDate.of(2026, 11, 20), entity.getRebalanceDate());
         assertEquals(new BigDecimal("25000.1234"), entity.getBalance());
+        assertEquals(new BigDecimal("500.1234"), entity.getSellValue());
+        assertEquals(new BigDecimal("900.5678"), entity.getBuyValue());
     }
 
     @Test
@@ -122,13 +128,15 @@ class StrategyPortfolioBalanceControllerTest {
         });
 
         mvc.perform(post("/api/v1/strategy-portfolio-balances/bulk").contentType(MediaType.APPLICATION_JSON).content("""
-                [{"balance":100,"rebalanceDate":"2026-11-20","strategyRunnerId":7},{"id":12,"balance":200,"rebalanceDate":"2026-11-20","strategyRunnerId":7}]
+                [{"balance":100,"rebalanceDate":"2026-11-20","strategyRunnerId":7},{"id":12,"balance":200,"sellValue":10.1234,"buyValue":20.5678,"rebalanceDate":"2026-11-20","strategyRunnerId":7}]
                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(20))
                 .andExpect(jsonPath("$[1].id").value(12))
                 .andExpect(jsonPath("$[1].balance").value(200));
         assertEquals(new BigDecimal("200"), existing.getBalance());
+        assertEquals(new BigDecimal("10.1234"), existing.getSellValue());
+        assertEquals(new BigDecimal("20.5678"), existing.getBuyValue());
         assertEquals(LocalDate.of(2026, 11, 20), existing.getRebalanceDate());
     }
 
