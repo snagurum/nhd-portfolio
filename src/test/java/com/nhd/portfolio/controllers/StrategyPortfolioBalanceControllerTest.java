@@ -53,6 +53,7 @@ class StrategyPortfolioBalanceControllerTest {
         when(repository.save(any(StrategyPortfolioBalance.class))).thenAnswer(invocation -> {
             StrategyPortfolioBalance entity = invocation.getArgument(0);
             assertEquals(new BigDecimal("12345.6789"), entity.getBalance());
+            assertEquals(new BigDecimal("98765.4321"), entity.getPortfolioValue());
             assertEquals(new BigDecimal("1200.1234"), entity.getSellValue());
             assertEquals(new BigDecimal("2400.5678"), entity.getBuyValue());
             assertEquals(LocalDate.of(2026, 11, 23), entity.getExecutionDate());
@@ -62,13 +63,14 @@ class StrategyPortfolioBalanceControllerTest {
         });
 
         mvc.perform(post("/api/v1/strategy-portfolio-balances").contentType(MediaType.APPLICATION_JSON).content("""
-                {"balance":12345.6789,"sellValue":1200.1234,"buyValue":2400.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
+                {"balance":12345.6789,"portfolioValue":98765.4321,"sellValue":1200.1234,"buyValue":2400.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
                  "incomingTickers":"TCS,INFY","outgoingTickers":"ABC","strategyRunnerId":7}
                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/strategy-portfolio-balances/12"))
                 .andExpect(jsonPath("$.id").value(12))
                 .andExpect(jsonPath("$.balance").value(12345.6789))
+                .andExpect(jsonPath("$.portfolioValue").value(98765.4321))
                 .andExpect(jsonPath("$.sellValue").value(1200.1234))
                 .andExpect(jsonPath("$.buyValue").value(2400.5678))
                 .andExpect(jsonPath("$.rebalanceDate").value("2026-11-20"))
@@ -86,12 +88,14 @@ class StrategyPortfolioBalanceControllerTest {
         when(repository.save(any(StrategyPortfolioBalance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         mvc.perform(put("/api/v1/strategy-portfolio-balances/12").contentType(MediaType.APPLICATION_JSON).content("""
-                {"balance":25000.1234,"sellValue":500.1234,"buyValue":900.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
+                {"balance":25000.1234,"portfolioValue":54321.1234,"sellValue":500.1234,"buyValue":900.5678,"rebalanceDate":"2026-11-20","executionDate":"2026-11-23",
                  "incomingTickers":"TCS","outgoingTickers":"INFY","strategyRunnerId":7}
                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.balance").value(25000.1234));
+                .andExpect(jsonPath("$.balance").value(25000.1234))
+                .andExpect(jsonPath("$.portfolioValue").value(54321.1234));
         assertEquals("INFY", entity.getOutgoingTickers());
+        assertEquals(new BigDecimal("54321.1234"), entity.getPortfolioValue());
         assertEquals(LocalDate.of(2026, 11, 20), entity.getRebalanceDate());
         assertEquals(new BigDecimal("25000.1234"), entity.getBalance());
         assertEquals(new BigDecimal("500.1234"), entity.getSellValue());
@@ -101,18 +105,20 @@ class StrategyPortfolioBalanceControllerTest {
     @Test
     void getsBalanceByIdAndFiltersByRunner() throws Exception {
         var entity = StrategyPortfolioBalance.builder().id(12L).balance(new BigDecimal("500.0000"))
-                .strategyRunner(runner).incomingTickers("TCS").build();
+                .strategyRunner(runner).incomingTickers("TCS").portfolioValue(new BigDecimal("99.1234")).build();
         when(repository.findById(12L)).thenReturn(Optional.of(entity));
         when(runners.findById(7L)).thenReturn(Optional.of(runner));
         when(repository.findByStrategyRunnerId(7L)).thenReturn(List.of(entity));
 
         mvc.perform(get("/api/v1/strategy-portfolio-balances/12"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.incomingTickers").value("TCS"));
+                .andExpect(jsonPath("$.incomingTickers").value("TCS"))
+                .andExpect(jsonPath("$.portfolioValue").value(99.1234));
         mvc.perform(get("/api/v1/strategy-portfolio-balances").param("strategyRunnerId", "7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].strategyRunnerId").value(7));
+                .andExpect(jsonPath("$[0].strategyRunnerId").value(7))
+                .andExpect(jsonPath("$[0].portfolioValue").value(99.1234));
         verify(repository).findByStrategyRunnerId(7L);
     }
 
@@ -128,13 +134,14 @@ class StrategyPortfolioBalanceControllerTest {
         });
 
         mvc.perform(post("/api/v1/strategy-portfolio-balances/bulk").contentType(MediaType.APPLICATION_JSON).content("""
-                [{"balance":100,"rebalanceDate":"2026-11-20","strategyRunnerId":7},{"id":12,"balance":200,"sellValue":10.1234,"buyValue":20.5678,"rebalanceDate":"2026-11-20","strategyRunnerId":7}]
+                [{"balance":100,"rebalanceDate":"2026-11-20","strategyRunnerId":7},{"id":12,"balance":200,"portfolioValue":300.1234,"sellValue":10.1234,"buyValue":20.5678,"rebalanceDate":"2026-11-20","strategyRunnerId":7}]
                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(20))
                 .andExpect(jsonPath("$[1].id").value(12))
                 .andExpect(jsonPath("$[1].balance").value(200));
         assertEquals(new BigDecimal("200"), existing.getBalance());
+        assertEquals(new BigDecimal("300.1234"), existing.getPortfolioValue());
         assertEquals(new BigDecimal("10.1234"), existing.getSellValue());
         assertEquals(new BigDecimal("20.5678"), existing.getBuyValue());
         assertEquals(LocalDate.of(2026, 11, 20), existing.getRebalanceDate());

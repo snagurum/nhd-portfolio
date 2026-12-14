@@ -115,3 +115,9 @@ The strategy_runner table has no balance column. Runner models and create/update
 Both portfolio and portfolio-balance payloads include nullable rebalanceDate (YYYY-MM-DD), mapped to rebalance_date DATE. Create, update, bulk save and GET preserve this date independently of executionDate/date. Both CREATE TABLE definitions include this column. Matching processor models already expose rebalanceDate.
 
 Portfolio balance requests and responses include optional sellValue and buyValue (BigDecimal), mapped to nullable sell_value and buy_value NUMERIC(19,4) columns in the CREATE TABLE baseline. Create, update and bulk save persist the supplied values, and GET returns them. The processor balance model includes matching fields. No ALTER migration is added.
+
+## Portfolio valuation
+
+The balance entity/API includes portfolioValue (database column pf.strategy_portfolio_balance.portfolio_value, numeric(19,4)). Apply changelog 004-add-portfolio-value through Liquibase on deployment. The processor calculates quantity × LTP for the completed holdings snapshot using prices on exactly its rebalance date; cash balance is separate. Missing required prices/quantities leave the persisted value null rather than writing a partial total. Both rebalanceStrategyPortfolios and rebalanceStrategyPortfoliosAllOps populate it.
+
+For historical balances when portfolio and nse stock-price tables share a database, run ops/backfill-portfolio-value.sql after adding the column. It fills null values only, matches runner and rebalance date, and leaves incomplete/missing-date valuations null. Local schema/backfill were applied separately; the guarded migration remains safe for Liquibase to record normally. No historical changelogs were edited.

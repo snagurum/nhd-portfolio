@@ -100,6 +100,7 @@ public class StrategyPortfolioBalanceService {
         entity.setStrategyRunner(findStrategy(request.getStrategyRunnerId()));
         entity.setRebalanceDate(request.getRebalanceDate());
         entity.setBalance(request.getBalance());
+        entity.setPortfolioValue(request.getPortfolioValue());
         entity.setSellValue(request.getSellValue());
         entity.setBuyValue(request.getBuyValue());
         entity.setExecutionDate(request.getExecutionDate());
@@ -112,6 +113,7 @@ public class StrategyPortfolioBalanceService {
                 .id(entity.getId())
                 .rebalanceDate(entity.getRebalanceDate())
                 .balance(entity.getBalance())
+                .portfolioValue(entity.getPortfolioValue())
                 .sellValue(entity.getSellValue())
                 .buyValue(entity.getBuyValue())
                 .executionDate(entity.getExecutionDate())

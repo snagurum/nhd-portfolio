@@ -3,3 +3,6 @@ databaseChangeLog:
       file: db/changelog/strategyPortfolio/001-create-portfolio.sql
   - include:
       file: db/changelog/strategyPortfolio/003-create-strategy-portfolio-balance.sql
+
+  - include:
+      file: db/changelog/strategyPortfolio/004-add-portfolio-value.sql

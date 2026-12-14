@@ -35,6 +35,9 @@ public class StrategyPortfolioBalance {
     @Column(name = "balance", precision = 19, scale = 4)
     private BigDecimal balance;
 
+    @Column(name = "portfolio_value", precision = 19, scale = 4)
+    private BigDecimal portfolioValue;
+
     @Column(name = "sell_value", precision = 19, scale = 4)
     private BigDecimal sellValue;
 
